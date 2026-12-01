@@ -38308,7 +38308,8 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
           const x = (c + 0.5 + dx) * TILE, y = (r + 1.5 + dy) * TILE; if(canStandAt(x, y)){ player.x = x; player.y = y; return; } } }, 500); };
       const ore = (id, k) => { const o = ORE_ROCKS.find(o => o.scene === id && (!k || o.ore === k)) || { c: 5, r: 5 }; warp(id, (o.c + 0.5) * TILE, (o.r + 2.5) * TILE, 'up');
         setTimeout(() => { for(const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, 2]]){ const x = (o.c + 0.5 + dx) * TILE, y = (o.r + 1.5 + dy) * TILE; if(canStandAt(x, y)){ player.x = x; player.y = y; return; } } }, 500); };
-      row('ALLES van PixelLab (' + (all ? 'aan' : 'uit') + ')', [[all ? 'Zet alles uit' : 'Zet ALLES aan', () => { try{ localStorage.setItem('joat_px_all', all ? '0' : '1'); }catch(e){} location.reload(); }]]);
+      row('ALLES van PixelLab (' + (all ? 'aan' : 'uit') + ')', [[all ? 'Zet alles uit' : 'Zet ALLES aan', () => { try{ localStorage.setItem('joat_px_all', all ? '0' : '1'); }catch(e){} location.reload(); }],
+        ['Drakengrot (Mire Dragon, zonder gevecht)', () => { lairBeatenNow = null; warp('lair_dragon', 240, 300, 'up'); }], ['Grot onder het meer (Frost Horror, zonder gevecht)', () => { lairBeatenNow = null; warp('lair_ice', 240, 300, 'up'); }]]);
       row('Ertsen, grote objecten, iconen en Kevin van PixelLab (' + (more ? 'aan' : 'uit') + ')', [[more ? 'Zet uit' : 'Zet aan', () => { try{ localStorage.setItem('joat_px_more', more ? '0' : '1'); }catch(e){} location.reload(); }],
         ['Kevin op je schouder', () => { markMet('b3_kevin'); miniPets.kevin = true; try{ localStorage.setItem('open_world_minipets', JSON.stringify(miniPets)); }catch(e){} showToast('Kevin rides along.'); }],
         ['Ertsen bij huis', () => ore('outdoor')], ['Ertsen in het bos', () => ore('misty_forest')], ['Ertsen in Fenmire', () => ore('fenmire')], ['Ertsen in Frostpeak', () => ore('frostpeak')],
@@ -38355,7 +38356,7 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
         ['Gevecht in de Diepe Mijn (Husk)', () => { warp('deep_1_2', 4 * TILE, 6 * TILE, 'right'); setTimeout(() => startBattle('drifting_husk'), 400); }],
         ['Gevecht in The Crack (Crack Goblin)', () => { warp('crack', 11 * TILE, 30 * TILE, 'up'); setTimeout(() => startBattle('crack_goblin'), 400); }],
         ['Gevecht in de grot onder The Crack (Sand Bull)', () => { warp('crack_cave', 7.5 * TILE, 20 * TILE, 'up'); setTimeout(() => startBattle('sand_bull', { quest: true }), 400); }],
-        ['Gevecht in de drakengrot (Mire Dragon)', () => { warp('lair_dragon', 240, 300, 'up'); setTimeout(() => startBattle('mire_dragon', { quest: true }), 400); }],
+        ['Gevecht in de drakengrot (Mire Dragon)', () => { warp('lair_dragon', 240, 300, 'up'); setTimeout(() => startBattle('mire_dragon', { quest: true }), 400); }], ['Gevecht onder het meer (Frost Horror)', () => { warp('lair_ice', 240, 300, 'up'); setTimeout(() => startBattle('frost_horror', { quest: true }), 400); }],
         ['Gevecht op de droge zeebodem (Drowned Sailor)', () => { warp('desert', 9.6 * TILE, 63 * TILE, 'up'); setTimeout(() => startBattle('drowned_sailor'), 400); }],
         ['Gevecht op het trainingsveld (Old Boar)', () => { warp('training_ground', 36.5 * TILE, 13.5 * TILE, 'left'); setTimeout(() => startBattle('old_boar'), 400); }]]); }
     row('Rondlopende monsters', [['Het oude bos (Wraith en Husk)', () => { warp('misty_forest', 20 * TILE, 20 * TILE, 'down'); nearRoam(); }],
