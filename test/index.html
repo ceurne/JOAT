@@ -37466,7 +37466,8 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
   function roamEnter(){
     roam = { scene: currentScene.id, list: [], last: performance.now(), calmUntil: performance.now() + 2500 };
     if(!roamOn()) return;
-    for(let i = 0; i < ROAM[currentScene.id].n; i++){ const m = roamMake(7 * TILE); if(m) roam.list.push(m); }
+    // (1 Dec: `minDist` in tiles; the Deep Mine's rooms are too small for 7, and room 1's husk often did not turn up)
+    for(let i = 0; i < ROAM[currentScene.id].n; i++){ const m = roamMake((ROAM[currentScene.id].minDist || 7) * TILE); if(m) roam.list.push(m); }
   }
   // (noFlee: where every monster is worth a fight, the Deep Mine)
   const roamWeak = m => !(ROAM[currentScene.id] || {}).noFlee && fightLevel() >= (ENEMY_LV[m.id] || 1) + 15;
@@ -37605,7 +37606,7 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
       SCENE_MUSIC[id] = ['forest_amb'];
       CAVE_TINT[id] = CAVE_TINT.lair_spider;
       ENCOUNTER_TABLES[id] = ['hollow_wraith', 'drifting_husk'];
-      ROAM[id] = { n: (R.mon || []).length, noFlee: true };
+      ROAM[id] = { n: (R.mon || []).length, noFlee: true, minDist: 4 };
       // the ladder up (the first room): you arrive at its foot; climbing it takes you up a layer, or out of the mine
       if(R.up !== undefined) HOTSPOTS.push({ scene: id, x: (R.up + 0.5) * TILE, y: 3.3 * TILE, r: 44, label: 'Climb up', pages: () => [{
         ...narrate(+L === 1 ? 'You climb back up the ladder, into the old mine.' : 'You climb back up the ladder.'),
@@ -37756,6 +37757,17 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
       ['Vecht tegen de Snapjaw Lily', () => { if(station) stopStation(); if(battle) endBattle('flee'); box.hidden = true; startBattle('snapjaw_lily'); }],
       ['Vecht tegen de Mud Worm', () => { if(station) stopStation(); if(battle) endBattle('flee'); box.hidden = true; startBattle('mud_worm'); }],
       ['Vecht tegen de Frost Wisp', () => { if(station) stopStation(); if(battle) endBattle('flee'); box.hidden = true; startBattle('frost_wisp'); }]]);
+    // (1 Dec: the owner asked for every place where monsters walk about, to check them quickly)
+    const deepRoom = i => { if(i === 1){ const a = deepArrive(1); warp('deep_1_1', a.x, a.y, 'down'); return; }
+      const d = Object.values(SCENES['deep_1_' + (i - 1)].doors).find(x => x.to === 'deep_1_' + i).spawn; warp('deep_1_' + i, d.x, d.y, 'right'); };
+    // the old wood is big and its monsters start far from you: put yourself six tiles from one of them
+    const nearRoam = () => setTimeout(() => { const m = roam.list.find(q => !q.gone); if(!m) return;
+      for(const [dx, dy] of [[0, 6], [0, -6], [6, 0], [-6, 0], [4, 4], [-4, 4], [4, -4], [-4, -4]]){ const x = m.x + dx * TILE, y = m.y + dy * TILE;
+        if(canStandAt(x, y)){ player.x = x; player.y = y; return; } } }, 500);
+    row('Rondlopende monsters', [['Het oude bos (Wraith en Husk)', () => { warp('misty_forest', 20 * TILE, 20 * TILE, 'down'); nearRoam(); }],
+      ['Diepe Mijn kamer 1', () => deepRoom(1)], ['Diepe Mijn kamer 2', () => deepRoom(2)],
+      ['Diepe Mijn kamer 3', () => deepRoom(3)], ['Diepe Mijn kamer 4', () => deepRoom(4)],
+      ['De Broodmother in haar hol', () => { lairBeatenNow = null; warp('lair_spider', 240, 330, 'up'); }]]);
     row('Trainingsplek: verhaal', [['Begin (totaal 100+)', () => { all(8); step(0); }], ['Na de vergunning', () => step(3)], ['Het zwijn (gevecht)', () => { step(4); warp('training_ground', 36.5 * TILE, 13.5 * TILE, 'left'); }], ['Zwijn verslagen', () => step(5)]]);
     row('Schietbaan trainingsplek: lengte', [['Kort', 0], ['Langer', 1], ['Langst', 2]].map(([t, n]) => [t, () => { tg.parts.range = 1; tg.targets = Math.max(tg.targets, 3); tg.rangeLen = n; saveTg(); tgRefresh(); warp('training_ground', 32.5 * TILE, TGR_RANGE_GEO[n].cy * TILE, 'up'); }]));
     row('Het grote huis', [['Groot huis, kamers leeg', () => home(1, {})], ['Groot huis, alle kamers', () => home(1, { workshop: 1, smithy: 1, brewing: 1, bedroom: 1 })]]);
