@@ -8755,7 +8755,7 @@
       maxHp: 9, strength: 2, dexterity: 2, endurance: 8,
       // (1 Dec: the owner's Hollow Wraith from PixelLab, 96 px battle cells on atlas p54, its feet 18 rows up from the
       // bottom; its Cross Punch for the phase strike and the soul bolt, see apply_v172_pages.py)
-      sprite: 'enemy_wraith_left_idle', scale: 1.6, footGap: 16,
+      sprite: 'enemy_wraith_left_idle', scale: 1.6, footGap: 16, koTilt: 0,
       filter: 'none',
       hover: true, moves: ['glideClaw', 'phaseStrike', 'soulBolt'], // see BATTLE_MOVES
       loot: [['wraith_dust', 0.6], ['lucky_pebble', 0.12]], // [itemId, chance] rolled on a win
@@ -8766,7 +8766,7 @@
       maxHp: 16, strength: 2, dexterity: 1, endurance: 14,
       // (1 Dec: the owner's Drifting Husk from PixelLab, 96 px battle cells on atlas p54; its Two Punch Combo for the
       // shamble grab, its Throw Object for the lurch and the bile, see apply_v172_pages.py)
-      sprite: 'enemy_husk_left_idle', scale: 1.8, footGap: 16,
+      sprite: 'enemy_husk_left_idle', scale: 1.8, footGap: 16, koTilt: 1.3,
       filter: 'none',
       moves: ['shambleGrab', 'lurchSlam', 'bileSpit'],
       loot: [['husk_hide', 0.6], ['lucky_pebble', 0.12]],
@@ -8782,7 +8782,7 @@
       intro: 'A purple flower yawns open. It has teeth. Lots of teeth.',
       maxHp: 45, strength: 5, dexterity: 6, endurance: 10,
       // (1 Dec: the owner's Snapjaw Lily from PixelLab, 96 px battle cells on atlas p60)
-      sprite: 'enemy_lily_left_idle', scale: 1.6, footGap: 16, filter: 'none',
+      sprite: 'enemy_lily_left_idle', scale: 1.6, footGap: 16, koTilt: 0.7, filter: 'none',
       moves: ['lilySpit', 'snapLunge'],
       loot: [['bog_myrtle', 0.5], ['lucky_pebble', 0.1]],
     },
@@ -8791,7 +8791,7 @@
       intro: 'The mud bulges... and something pale pokes its head out!',
       maxHp: 55, strength: 5, dexterity: 7, endurance: 12,
       // v132: the LPC in-battle worm, 96px cells (was 64 at 3.4); 1 Dec: the owner's Mud Worm from PixelLab, atlas p60
-      sprite: 'enemy_worm_left_idle', scale: 1.8, footGap: 16, filter: 'none',
+      sprite: 'enemy_worm_left_idle', scale: 1.8, footGap: 16, koTilt: -0.25, filter: 'none',
       moves: ['wormBurrow', 'mudClod'],
       loot: [['wisp_cap', 0.35], ['lucky_pebble', 0.12]],
     },
@@ -8800,7 +8800,7 @@
       intro: 'Something big and green stands up out of the reeds. It was sitting in them.',
       maxHp: 110, strength: 6, dexterity: 4, endurance: 18,   // v128: tougher (testbench: too easy for an average player)
       // (1 Dec: the owner's Bog Troll from PixelLab, made at 96 px: 128 px battle cells on atlas p56, feet 16 rows up)
-      sprite: 'enemy_troll_left_idle', scale: 1.5, footGap: 14, filter: 'none',
+      sprite: 'enemy_troll_left_idle', scale: 1.5, footGap: 14, koTilt: 1.3, filter: 'none',
       moves: ['lurchSlam', 'shambleGrab'],
       loot: [['husk_hide', 0.5], ['lucky_pebble', 0.2]],
     },
@@ -9911,10 +9911,15 @@
     ctx.save();
     ctx.filter = (flash ? `${def.filter} brightness(2.6)` : def.filter) + (battle && battle.frozen && !def.boss ? FROZEN_TINT : '');   // round 8c
     if(def.drawFn){ def.drawFn(cx, cy, scale != null ? scale : def.scale, pose || 'idle', st); ctx.restore(); return; }
-    const name = !pose || pose === 'idle' ? def.sprite
+    let name = !pose || pose === 'idle' ? def.sprite
       : pose.startsWith('hurt') ? def.sprite.replace('_left_idle', '_down_'+pose) // the collapse only exists facing down
       : def.sprite.replace('_idle', '_'+pose);
     const sc = scale != null ? scale : def.scale;
+    // (1 Dec: the PixelLab monsters have no collapse; beaten they turned to face you. `koTilt`: they keep facing you
+    // side on and fall over round their feet, backwards (> 0) or slumping forward (< 0), before the fade)
+    if(def.koTilt != null && pose && pose.startsWith('hurt')){ name = def.sprite;
+      const fy = cy + 18 * sc / REF_SCALE, a = def.koTilt * ease.out(Math.min(1, ((st && st.ko) || 0) / 450));
+      ctx.translate(cx, fy); ctx.rotate(a); ctx.translate(-cx, -fy); }
     drawCharAt(name, cx, cy + (def.footGap || 0) * sc, sc, def.footGap);   // footGap: cell rows the feet sit above the usual foot line
     ctx.restore();
   }
@@ -16355,15 +16360,15 @@
   };
   Object.assign(ENEMIES, {
     snow_wolf: { name: 'Snow Wolf', intro: 'Something white peels itself off the snow. It has teeth. It is hungry. So is Bjorn, apparently.',
-      maxHp: 70, strength: 7, dexterity: 9, endurance: 14, sprite: 'enemy_wolf_left_idle', scale: 2.0, footGap: 16, filter: 'none',
+      maxHp: 70, strength: 7, dexterity: 9, endurance: 14, sprite: 'enemy_wolf_left_idle', scale: 2.0, footGap: 16, koTilt: -0.35, filter: 'none',
       moves: ['wolfLunge', 'wolfBark', 'wolfPounce'], loot: [['wolf_pelt', 0.6], ['lucky_pebble', 0.1]] },
     // (1 Dec: the owner's Frost Wisp from PixelLab, 96 px cells on atlas p60; no footGap: it floats that much above
     // its shadow)
     frost_wisp: { name: 'Frost Wisp', intro: 'The air goes still. A pale light drifts out of the snow and stares at you. It has no eyes. It stares anyway.',
-      maxHp: 60, strength: 7, dexterity: 10, endurance: 12, sprite: 'enemy_wisp_left_idle', scale: 1.7, filter: 'none', hover: true,
+      maxHp: 60, strength: 7, dexterity: 10, endurance: 12, sprite: 'enemy_wisp_left_idle', scale: 1.7, koTilt: 0, filter: 'none', hover: true,
       moves: ['frostTouch', 'frostBolt'], loot: [['frost_shard', 0.55], ['lucky_pebble', 0.1]] },
     ice_golem: { name: 'Ice Golem', boss: true, intro: 'The snowdrift on the bend stands up. It is not a snowdrift. It is a golem made of ice, and it is in your way.',
-      maxHp: 230, strength: 9, dexterity: 5, endurance: 24, sprite: 'enemy_golem_left_idle', scale: 1.9, footGap: 14, filter: 'none',
+      maxHp: 230, strength: 9, dexterity: 5, endurance: 24, sprite: 'enemy_golem_left_idle', scale: 1.9, footGap: 14, koTilt: 1.2, filter: 'none',
       moves: ['iceSlam', 'golemThrow'], loot: [['gem_sapphire', 1], ['frost_shard', 1]] },
   });
   ENCOUNTER_TABLES.frostpeak = ['snow_wolf', 'snow_wolf', 'frost_wisp'];
