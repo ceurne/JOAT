@@ -8805,7 +8805,7 @@
     maxHp: 150, strength: 6, dexterity: 6, endurance: 16,
     // (1 Dec: the owner's new Broodmother from PixelLab, 96x96 cells, atlas p53: as tall on screen as the old LPC spider,
     // a good deal wider; her feet are 19 rows above the cell's foot)
-    sprite: 'enemy_brood_left_idle', scale: 2.6, filter: 'none', footGap: 23,
+    sprite: 'enemy_brood_left_idle', scale: 2.6, filter: 'none', footGap: 23, drawFn: (...a) => drawBrood(...a),
     moves: ['broodLunge', 'webShot', 'poisonSpit', 'spiderlings'], poisonDmg: 2,
     loot: [['wraith_dust', 1], ['lucky_pebble', 0.5]],
   };
@@ -9905,6 +9905,35 @@
       : def.sprite.replace('_idle', '_'+pose);
     const sc = scale != null ? scale : def.scale;
     drawCharAt(name, cx, cy + (def.footGap || 0) * sc, sc);   // footGap: cell rows the feet sit above the usual foot line
+    ctx.restore();
+  }
+
+  // (1 Dec) the Broodmother from PixelLab has a standing and a walking picture; her attacks and her end are moved here
+  // (the owner: PixelLab's own attack and death animations for her hardly moved): she crouches and leaps on her
+  // walking legs (thrust), rears up with her front high to shoot web, spit poison or call the spiderlings (cast,
+  // windup, swing), and, beaten (hurt), sinks, rolls onto her back and goes dark.
+  function drawBrood(cx, cy, scale, pose, st){
+    const p = pose || 'idle', n = +(p.match(/\d+$/) || [0])[0];
+    let frame = 'brood_w_0', tilt = 0, flip = 1, dark = 0;
+    if(/^(walk|thrust)/.test(p)) frame = 'brood_w_' + (1 + n % 8);
+    // rearing up: the front (her left) lifts, she turns round her back feet
+    if(/^cast/.test(p)) tilt = 0.08 * Math.min(4, n + 1);
+    else if(p === 'windup') tilt = 0.1;
+    else if(/^swing/.test(p)) tilt = 0.3;
+    // the end: down for a moment, then over onto her back
+    if(/^hurt/.test(p)){ const e = st && st.ko != null ? st.ko : n * 90, u = Math.min(1, e / 520);
+      flip = u < 0.35 ? 1 - u / 0.35 * 0.85 : -0.15 - (u - 0.35) / 0.65 * 0.85; dark = Math.min(0.6, e / 900); }
+    const r = MANIFEST[frame]; if(!r) return;
+    const dw = r[2] * scale, dh = r[3] * scale, k = scale / REF_SCALE, foot = cy + (ENEMIES.broodmother.footGap || 0) * scale;
+    // her feet: row 77 of the 96 px cell
+    const top = foot - dh + 18 * k, fy = top + 77 * scale, bx = cx + dw * 0.3;
+    ctx.save();
+    // her shadow on the ground (not once she is on her back)
+    if(flip > 0){ ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(cx, fy, dw * 0.3, 4 * scale, 0, 0, Math.PI * 2); ctx.fill(); }
+    if(tilt){ ctx.translate(bx, fy); ctx.rotate(tilt); ctx.translate(-bx, -fy); }
+    if(flip !== 1){ const my = top + 50 * scale; ctx.translate(0, my); ctx.scale(1, flip); ctx.translate(0, -my); }
+    if(dark) ctx.filter = (ctx.filter && ctx.filter !== 'none' ? ctx.filter + ' ' : '') + `brightness(${1 - dark})`;
+    drawSprite(frame, cx - dw / 2, top, dw, dh);
     ctx.restore();
   }
 
