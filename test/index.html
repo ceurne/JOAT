@@ -37893,8 +37893,9 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
     ];
   }
   // (1 Dec) the fights' backdrops from PixelLab (forest, swamp, snow, desert): a path in the bottom part for the two of you to stand on (its
-  // row 212 under your feet). On while localStorage 'joat_px_bg' is '1' (the test panel's button)
-  const PX_BG = (() => { try{ return localStorage.getItem('joat_px_bg') === '1'; }catch(e){ return false; } })();
+  // row 212 under your feet). (The owner: "zet ze in het echte spel") on, unless localStorage 'joat_px_bg' is '0' (the
+  // test panel's button)
+  const PX_BG = (() => { try{ return localStorage.getItem('joat_px_bg') !== '0'; }catch(e){ return true; } })();
   if(PX_BG && MANIFEST.bg_forest_px){ const bd0 = drawBattleBackdrop;
     drawBattleBackdrop = function(fighterY){
       // which one: the swamp in the Fenmire, snow on Frostpeak, the desert's own, else the forest; caves keep theirs
@@ -37990,7 +37991,7 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
     { let on = false; try{ on = localStorage.getItem('joat_px_rooms') === '1'; }catch(e){}
       row('Kamers van PixelLab (' + (on ? 'aan' : 'uit') + ')', [[on ? 'Zet uit (oude kamers)' : 'Zet aan (nieuwe kamers)', () => { try{ localStorage.setItem('joat_px_rooms', on ? '0' : '1'); }catch(e){} location.reload(); }],
         ['Naar het huis van Steven', () => warp('bw_steven', 6.5 * TILE, 8.5 * TILE, 'up')]]); }
-    { let on = false; try{ on = localStorage.getItem('joat_px_bg') === '1'; }catch(e){}
+    { let on = true; try{ on = localStorage.getItem('joat_px_bg') !== '0'; }catch(e){}
       row('Gevechtsachtergronden van PixelLab (' + (on ? 'aan' : 'uit') + ')', [[on ? 'Zet uit (oude achtergrond)' : 'Zet aan (nieuwe achtergrond)', () => { try{ localStorage.setItem('joat_px_bg', on ? '0' : '1'); }catch(e){} location.reload(); }],
         ['Gevecht in het bos (Hollow Wraith)', () => { warp('misty_forest', 20 * TILE, 20 * TILE, 'down'); setTimeout(() => startBattle('hollow_wraith'), 400); }],
         ['Gevecht in het moeras (Bog Troll)', () => { warp('fenmire', 13.5 * TILE, 79 * TILE, 'up'); setTimeout(() => startBattle('bog_troll'), 400); }],
