@@ -38154,8 +38154,23 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
       ['po_village_crate', 24, 15, 35, 1], ['pp_bench', 28, 15, 37, 1], ['po_village_apples', 21, 9, 40, 1], ['po_village_bucket', 23, 9, 27, 0],
       ['po_village_washline', 29, 9, 49, 1], ['po_village_flowerbox', 35, 9, 30, 1], ['po_village_birdbath', 20, 1, 40, 0], ['po_village_stall', 25, 1, 62, 1],
       ['po_village_lamp', 19, 8, 67, 1]];
-    for(const [n, c, r, h, block] of PB){ const m = MANIFEST[n]; if(!m || sc.map[r][c] !== T.GRASS) continue;
-      const w = Math.round(m[2] * h / m[3]); sc.decor.push(pixelProp(n, (c + 0.5) * TILE, (r + 1) * TILE - 4, w, h)); if(block) sc.map[r][c] = T.FURN; }
+    // each takes the nearest spot (within 4 tiles of where it is listed) that you can see: plain grass, not under the
+    // hedge or a tree or any other picture, with plain grass on its four sides, away from doors and people, and not
+    // right next to another one
+    const H = sc.map.length, W = sc.map[0].length, used = [];
+    const boxes = (sc.decor || []).filter(d => d && typeof d.worldX === 'number' && d.w < 400).map(d => [d.worldX, d.worldY, d.worldX + d.w, d.worldY + d.h]);
+    const hidden = (c, r) => { const x0 = c * TILE + 6, y0 = (r - 0.5) * TILE, x1 = x0 + TILE - 12, y1 = (r + 1) * TILE - 4; return boxes.some(b => x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]); };
+    const near = (c, r) => (sc.npcs || []).some(q => q && Math.hypot(q.x - (c + 0.5) * TILE, q.y - (r + 0.5) * TILE) < 2 * TILE)
+      || Object.keys(sc.doors || {}).some(k => { const [dc, dr] = k.split(',').map(Number); return Math.abs(dc - c) <= 2 && Math.abs(dr - r) <= 2; });
+    const ok = (c, r) => c > 1 && r > 1 && c < W - 2 && r < H - 2 && sc.map[r][c] === T.GRASS && !(sc.edgeSolid && sc.edgeSolid.has && sc.edgeSolid.has(c + ',' + r))
+      && !(sc.solid && sc.solid.has(c + ',' + r)) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dc, dr]) => sc.map[r + dr][c + dc] === T.GRASS || sc.map[r + dr][c + dc] === T.PATH)
+      && !hidden(c, r) && !near(c, r) && used.every(([uc, ur]) => Math.max(Math.abs(uc - c), Math.abs(ur - r)) >= 2);
+    for(const [n, c0, r0, h, block] of PB){ const m = MANIFEST[n]; if(!m) continue; let at = null;
+      for(let d = 0; d <= 4 && !at; d++) for(let dr = -d; dr <= d && !at; dr++) for(let dc = -d; dc <= d && !at; dc++)
+        if(Math.max(Math.abs(dc), Math.abs(dr)) === d && ok(c0 + dc, r0 + dr)) at = [c0 + dc, r0 + dr];
+      if(!at) continue; const [c, r] = at, w = Math.round(m[2] * h / m[3]); used.push(at);
+      sc.decor.push(pixelProp(n, (c + 0.5) * TILE, (r + 1) * TILE - 4, w, h)); boxes.push([(c + 0.5) * TILE - w / 2, (r + 1) * TILE - h, (c + 0.5) * TILE + w / 2, (r + 1) * TILE]);
+      if(block) sc.map[r][c] = T.FURN; }
     sc.fine = null;
   }
   // (1 Dec, the owner: "Ik wil de mire dragon nu wel maken", the simple version) the Mire Dragon from PixelLab (atlas
