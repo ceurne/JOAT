@@ -38093,7 +38093,9 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
     // the item icons: an icon only items use shows the new one; an icon the world uses as well (a stone, a chest, a
     // bucket, the bows on your back...) is changed for the items only
     for(const k of Object.keys(MANIFEST)) if(k.startsWith('pi_')){ const n = k.slice(3);
-      if(/^(item_|cr_|tg_|fq_|pz_|skill_|spell_|tab_)/.test(n)) alias(n, k); else if(!n.startsWith('btn_')) for(const it of Object.values(ITEMS)) if(it && it.icon === n) it.icon = k; }
+      // (and the few item pictures the world also draws at a fixed size, frozen in the glacier's ice or hung on its
+      // drying rack: their items get the new icon, the world keeps the old picture so it is not squashed)
+      if(/^(item_|cr_|tg_|fq_|pz_|skill_|spell_|tab_)/.test(n) && !['item_fish_frostpike', 'item_fish_trout', 'item_boot_left'].includes(n)) alias(n, k); else if(!n.startsWith('btn_')) for(const it of Object.values(ITEMS)) if(it && it.icon === n) it.icon = k; }
     // the spells in a fight and the fight's buttons are page icons (.ico-<name>): once the pictures are loaded they get
     // the new ones too
     const PAGE_ICO = { mend: 'spell_mend', frostbolt: 'spell_frostbolt', stoneskin: 'spell_stoneskin', sleep: 'spell_sleep', lightning: 'spell_lightning',
