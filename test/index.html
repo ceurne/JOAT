@@ -961,6 +961,12 @@
   #skillPanel .chopRow{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
   #skillPanel .chopRow .msg{ text-align:right; font-size:17px; }
   #skillPanel .pips{ display:flex; gap:5px; flex:0 0 auto; }
+  /* (2 Dec, the owner: "De vakjes die je score bijhouden lopen het scherm uit. De knoppen bewegen ook af en toe een beetje")
+     many boxes (the Great Oak's twenty) are smaller and wrap; the row keeps two lines of room so nothing below jumps */
+  #skillPanel .pips{ flex-wrap:wrap; flex:0 1 auto; max-width:58%; row-gap:4px; }
+  #skillPanel .pips:has(i:nth-child(9)){ gap:3px; }
+  #skillPanel .pips:has(i:nth-child(9)) i{ width:11px; height:11px; border-width:1px; }
+  #skillPanel .chopRow{ min-height:44px; }
   #skillPanel .pips i{ width:16px; height:16px; border-radius:3px; background:#1a1d26; border:2px solid #4a5163; }
   #skillPanel .pips i.on{ background:var(--gold); border-color:#f3d27a; }
   #skillPanel.mine .rockzoom{ pointer-events:auto; position:relative; width:150px; height:150px; margin:4px auto 2px; touch-action:none; cursor:pointer; }
@@ -10041,14 +10047,23 @@
     mdragonMouth = [cx + mx * Math.cos(tilt) - my * Math.sin(tilt), ccy + mx * Math.sin(tilt) + my * Math.cos(tilt)];
     drawnBody = [cx, ccy];
     if(ko != null && ko > 440){   // the splash, then bubbles where it went down
-      const e = ko - 440; ctx.save();
-      if(e < 500){ const u = e / 500; ctx.globalAlpha = 1 - u; ctx.strokeStyle = '#9fb77a'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.ellipse(cx, ground - 2, 30 + u * 110 * s, 6 + u * 16, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#6f7f4a';
-        for(let i = 0; i < 10; i++){ const a = Math.PI * (0.1 + 0.8 * i / 9), d = u * 90 * s; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d * (i % 2 ? 1 : -1), ground - 2 - Math.sin(a) * d * 0.9 + u * u * 60, 5 * (1 - u) + 2, 0, Math.PI * 2); ctx.fill(); } }
-      ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(160,190,120,0.85)'; ctx.lineWidth = 2;
-      for(let i = 0; i < 7; i++){ const bx = cx + (i - 3) * 20 * s, ph = (t / 380 + i * 0.37) % 1;
-        ctx.globalAlpha = 1 - ph; ctx.beginPath(); ctx.arc(bx, ground - 2 - ph * 18, 3 + ph * 4, 0, Math.PI * 2); ctx.stroke(); }
+      // (2 Dec, the owner: "de animatie van de bubbeltjes enzovoort is niet top") drawn in pixels: a ring of bog water
+      // spreading, drops thrown up that fall back, then bubbles that rise, swell and pop, fewer as the bog settles
+      const e = ko - 440, P = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+      ctx.save();
+      if(e < 650){ const u = e / 650; ctx.globalAlpha = 1 - u;
+        const rx = 26 + u * 100 * s, ry = 5 + u * 13;
+        for(let i = 0; i < 28; i++){ const a = i / 28 * Math.PI * 2; P(cx + Math.cos(a) * rx - 2, ground - 2 + Math.sin(a) * ry, 4, 2, i % 2 ? '#c9dca0' : '#8fa86a'); }
+        for(let i = 0; i < 16; i++){ const dir = i % 2 ? 1 : -1, vx = dir * (0.4 + (i * 13 % 10) / 10) * (30 + i * 37 % 50) * s, vy = (70 + i * 29 % 60) * s;
+          const x = cx + vx * u * 1.4, y = ground - 4 - vy * u * 1.6 + 256 * s * u * u;
+          if(y < ground) P(x, y, i % 3 ? 2 : 3, i % 3 ? 2 : 3, i % 4 ? '#b8d08c' : '#e8f2d0'); } }
+      const fade = Math.max(0, Math.min(1, (e - 250) / 300)) * Math.max(0, 1 - (e - 2200) / 2500);
+      if(fade > 0){ ctx.globalAlpha = fade;
+        for(let i = 0; i < 7; i++){ const bx = cx + (i - 3) * 18 * s + Math.sin(i * 2.1) * 6, cyc = 900 + i * 130, ph = ((t + i * 377) % cyc) / cyc;
+          const by = ground - 3 - ph * 16 * s, r = ph < 0.85 ? 1 + Math.floor(ph * 3) : 0;
+          if(r){ P(bx - r, by - r - 1, r * 2 + 1, 1, '#3d4a2a'); P(bx - r, by + r, r * 2 + 1, 1, '#3d4a2a'); P(bx - r - 1, by - r, 1, r * 2, '#3d4a2a'); P(bx + r + 1, by - r, 1, r * 2, '#3d4a2a');
+            P(bx - r, by - r, r * 2 + 1, r * 2, '#a9c27e'); P(bx - r + 1, by - r, 1, 1, '#eef6dc'); }
+          else for(const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [-2, -2], [2, -2]]) P(bx + dx, by + dy, 1, 1, '#c9dca0'); } }
       ctx.restore();
     }
   }
@@ -18696,7 +18711,10 @@
     let best = null;
     const consider = (kind, ref, x, y) => { const d = Math.hypot(player.x - x, player.y - y); if(d <= PICK_RANGE && (!best || d < best.d)) best = { kind, ref, d }; };
     for(const item of currentScene.items) if(!collectedItems.has(item.uid)) consider('item', item, item.x, item.y);
-    for(const f of FORAGE_SPOTS) if(forageVisible(f)) consider('forage', f, (f.c + 0.5) * TILE, (f.r + 0.7) * TILE);
+    // (2 Dec) a bush you pick is solid now: you pick it from any side, measured to the edge of its tile
+    for(const f of FORAGE_SPOTS) if(forageVisible(f)){ const sc = SCENES[f.scene], solidBush = FORAGE[f.kind] && FORAGE[f.kind].bush && sc && sc.solid && sc.solid.has(f.c + ',' + f.r);
+      if(solidBush) consider('forage', f, Math.max(f.c * TILE, Math.min((f.c + 1) * TILE, player.x)), Math.max(f.r * TILE, Math.min((f.r + 1) * TILE, player.y)));
+      else consider('forage', f, (f.c + 0.5) * TILE, (f.r + 0.7) * TILE); }
     for(const sp of digSpots) if(!sp.dug && sp.scene === currentScene.id) consider('dig', sp, (sp.c + 0.5) * TILE, (sp.r + 0.7) * TILE);
     if(currentScene.id === GARDEN.scene) consider('garden', GARDEN, (GARDEN.c + 1.5) * TILE, (GARDEN.r + GARDEN.h + 0.3) * TILE);   // at the gate
     if(typeof RIDDLES !== 'undefined' && inventory.riddle_note)
@@ -19575,7 +19593,12 @@
     if(currentScene.backdrop && currentScene.id !== 'fp_inn' && false) return;
     if(rockOn()){
       if(rockPet.scene !== currentScene || Math.hypot(rockPet.x - player.x, rockPet.y - player.y) > 8 * TILE){ Object.assign(rockPet, { x: player.x - 20, y: player.y + 10, scene: currentScene }); }
-      const [vx, vy] = DIR_VEC[player.dir], tx = player.x - vx * 30 + 14, ty = player.y + 10 - vy * 24, d = Math.hypot(tx - rockPet.x, ty - rockPet.y);
+      // (2 Dec, the owner: "De steen en Balthazar lopen ook de hele tijd door elkaar heen") the rock keeps to the other
+      // side of you from the pig, and steps aside if the pig comes too close
+      const [vx, vy] = DIR_VEC[player.dir], side = companion && companion.x > player.x ? -1 : 1;
+      let tx = player.x - vx * 22 + side * 22, ty = player.y + 10 - vy * 20;
+      if(companion && Math.hypot(companion.x - tx, companion.y - ty) < 26){ const a = Math.atan2(ty - companion.y, tx - companion.x); tx = companion.x + Math.cos(a) * 26; ty = companion.y + Math.sin(a) * 26; }
+      const d = Math.hypot(tx - rockPet.x, ty - rockPet.y);
       if(d > 6){ const step = Math.min(d, 0.7); rockPet.x += (tx - rockPet.x) / d * step; rockPet.y += (ty - rockPet.y) / d * step; rockPet.rolled += step; }
       if(companion && activePet() === 'balthazar' && !bwMet.has('rock_joke')){ markMet('rock_joke');
         pigSay('Oh. I see. Replaced. By a ROCK. Fine. FINE.', 3200); setTimeout(() => pigSay('...He does have a nice face, though.', 2600), 6000); }
@@ -20679,7 +20702,7 @@
       const door = currentScene.doors[feetCol+','+feetRow];
       if(door && DOOR_LOCKS[door.to] && DOOR_LOCKS[door.to]()){
         if(performance.now() - lockToastAt > 4000){ lockToastAt = performance.now(); showToast(DOOR_LOCK_MSG[door.to]); }
-      } else if(door && !doorFx){ doorFx = { phase:'out', t0: performance.now(), door }; if(m1Room(currentScene) || m1Room(SCENES[door.to])) Sfx.play('door'); }   // user: no door sound between two outdoor areas
+      } else if(door && !doorFx){ doorFx = { phase:'out', t0: performance.now(), door }; if((m1Room(currentScene) || m1Room(SCENES[door.to])) && !/^(lair_|crack_cave|deep_|fp_mine|sea_)/.test(currentScene.id + ' ' + door.to) && !/ (lair_|crack_cave|deep_|fp_mine|sea_)/.test(' ' + door.to)) Sfx.play('door'); }   // user: no door sound between two outdoor areas
       else if(lairGo && !doorFx && !dialogueActive){ doorFx = { phase:'out', t0: performance.now(), door: lairGo }; lairGo = null; }
       if(doorFx){
         const e = performance.now() - doorFx.t0;
@@ -20717,6 +20740,9 @@
     if(worldPxH < viewH) camY = (worldPxH-viewH)/2;
     if(performance.now() < shakeUntil){ camX += (Math.random()*2-1)*3; camY += (Math.random()*2-1)*3; }
     updateMist();
+    // (2 Dec, the owner: "Soms als je loopt lijkt het alsof de objecten trillen") the camera moves in whole screen
+    // pixels, so a scaled picture lands on the same pixels every frame instead of flickering between two
+    camX = Math.round(camX * zoomNow) / zoomNow; camY = Math.round(camY * zoomNow) / zoomNow;
     lastCamY = camY; lastCamX = camX;
 
     const colStart = Math.max(0, Math.floor(camX/TILE));
@@ -37970,6 +37996,8 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
   // decoration (the forest edges) keep their height and their middle
   const PX_TREES = (() => { try{ return localStorage.getItem('joat_px_trees') === '1' || localStorage.getItem('joat_px_all') === '1'; }catch(e){ return false; } })();
   if(PX_TREES && MANIFEST.pt_tree_pine){
+    // (2 Dec, the owner: "hij is heel dun") the slim summer oak is the big bushy green oak instead
+    if(MANIFEST.pt_tree_bushy2) MANIFEST.pt_tree_oak = MANIFEST.pt_tree_bushy2;
     const H = {};
     for(const k of Object.keys(MANIFEST)) if(k.startsWith('pt_') && MANIFEST[k.slice(3)]) H[k.slice(3)] = MANIFEST[k.slice(3)];
     for(const t of Object.keys(TREE_SPRITE)){ const o = H[TREE_SPRITE[t]]; if(!o) continue;
@@ -38059,7 +38087,8 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
     for(const n of Object.keys(OLD)) MANIFEST[n] = MANIFEST['pq_' + REP.replace[n]];
     for(const sc of Object.values(SCENES)) for(const d of (sc && sc.decor) || []){
       if(!d || !OLD[d.sprite] || typeof d.w !== 'number') continue;
-      const o = OLD[d.sprite], m = MANIFEST[d.sprite], k = fit(o, m) * d.h / o[3], w = Math.round(m[2] * k), h = Math.round(m[3] * k);
+      // (2 Dec, the owner: "Die bloemen zijn heel groot") the Fenmire's reeds and cattails a quarter smaller
+      const o = OLD[d.sprite], m = MANIFEST[d.sprite], k = fit(o, m) * d.h / o[3] * (/^fen_(cattail|reeds)/.test(d.sprite) ? 0.75 : 1), w = Math.round(m[2] * k), h = Math.round(m[3] * k);
       d.worldX += (d.w - w) / 2; d.worldY += d.h - h; d.w = w; d.h = h; const n = d.sprite; d.draw = (sx, sy) => drawSprite(n, sx, sy, w, h); }
     // the field rocks were drawn as a whole tile: now each stands on the bottom of its tile at its own shape
     const dr1 = drawRock; drawRock = function(x, y, col, row){
@@ -38079,10 +38108,14 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
     const fit = (o, m) => Math.max(Math.sqrt(o[2] * o[3] / (m[2] * m[3])), 0.75 * o[3] / m[3]);
     const REP = {"big":{"fnt_0":"pb_fountain","fnt_1":"pb_fountain","fnt_2":"pb_fountain","fnt_3":"pb_fountain","stall_kurt_b":"pb_stall_butcher","fp_mead_stall":"pb_stall_mead","fp_statue":"pb_statue_ice","fpp_telescope":"pb_telescope","ds_camel_load_a":"pb_camel","ds_camel_load_b":"pb_camel","ds_rug_a":"pb_rug","ts_stall_pots":"pb_stall_pots","lair_stone_0":"pb_jade_obelisk","lair_stone_1":"pb_jade_hooded","henk_bell":"pb_bell","fp_flags":"pb_flags","fen_tower":"ps_tower","henk_tower":"ps_henk","ww_mill_house":"ps_mill","ds_wreck":"ps_wreck","ds_arch":"ps_arch"}}, OLD = {}, alias = (n, to) => { if(MANIFEST[n] && MANIFEST[to]){ OLD[n] = MANIFEST[n]; MANIFEST[n] = MANIFEST[to]; } };
     // ore rocks: each kind's rock and its mined-out rock, drawn about the size the old one was, on the bottom of the tile
+    // (2 Dec, the owner: "Tin wordt helemaal plat als ie leeg is") tin's mined-out rock came out a flat slab: a plain
+    // boulder instead
+    if(MANIFEST.pr_ore_empty_1) MANIFEST.pr_ore_tin_empty = MANIFEST.pr_ore_empty_1;
     for(const k of Object.keys(MANIFEST)) if(k.startsWith('pr_ore_')) alias('ore_' + k.slice(7), k);
     const ob0 = oreBox; oreBox = function(c, r, sceneId){
       const n = oreSprite(c, r, sceneId), m = MANIFEST[n], o = OLD[n]; if(!o || !m) return ob0.apply(this, arguments);
-      const k = fit(o, m), w = Math.round(m[2] * k), h = Math.round(m[3] * k);
+      // a mined-out rock is drawn at the same scale as the full one, so it only loses its ore, not its size
+      const full = /_empty$/.test(n) ? n.replace(/_empty$/, '_0') : null, k = full && OLD[full] && MANIFEST[full] ? fit(OLD[full], MANIFEST[full]) : fit(o, m), w = Math.round(m[2] * k), h = Math.round(m[3] * k);
       return [n, c * TILE + TILE / 2 - w / 2, (r + 1) * TILE - h - 1, w, h]; };
     // the big objects and special places: placed ones keep their middle and their bottom
     for(const [n, to] of Object.entries(REP.big)) alias(n, to);
@@ -38090,6 +38123,9 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
       if(!d || !REP.big[d.sprite] || !OLD[d.sprite] || typeof d.w !== 'number') continue;
       const o = OLD[d.sprite], m = MANIFEST[d.sprite], k = fit(o, m) * d.h / o[3], w = Math.round(m[2] * k), h = Math.round(m[3] * k);
       d.worldX += (d.w - w) / 2; d.worldY += d.h - h; d.w = w; d.h = h; const n = d.sprite; d.draw = (sx, sy) => drawSprite(n, sx, sy, w, h); }
+    // (2 Dec, the owner: "Als je de deur inloopt loop je een stukje over de deur heen") the new tower's door sat a tile
+    // lower than the door tiles: the tower stands on them now
+    { const tw = SCENES.fenmire && SCENES.fenmire.decor.find(d => d && d.sprite === 'fen_tower'); if(tw) tw.worldY -= Math.max(0, tw.worldY + tw.h - 10 * TILE - 4); }
     // the item icons: an icon only items use shows the new one; an icon the world uses as well (a stone, a chest, a
     // bucket, the bows on your back...) is changed for the items only
     for(const k of Object.keys(MANIFEST)) if(k.startsWith('pi_')){ const n = k.slice(3);
@@ -38121,7 +38157,12 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
         const bare = FORAGE[f.kind].bush && f.scene === currentScene.id && !forageVisible(f);
         if(!forageVisible(f) && !bare) continue;
         const name = bare ? (FORAGE[f.kind].bare || 'forage_bush_bare') : FORAGE[f.kind].sprite, wh = plantBox(name, 1); if(!wh) continue;
-        const x = (f.c + 0.5) * TILE - camX, y = (f.r + 1) * TILE - 4 - camY;
+        // (2 Dec, the owner: "De bosjes hier staan half in het water") no wider than 40 px, and pushed off water or a
+        // wall beside it
+        if(wh[0] > 40){ wh[1] = Math.round(wh[1] * 40 / wh[0]); wh[0] = 40; }
+        const sc = SCENES[f.scene], wet = (c, r) => { const t = sc.map[r] && sc.map[r][c]; return t === T.WATER || BLOCKING.has(t) && !TREE_TILES.has(t) || (sc.solid && sc.solid.has(c + ',' + r)); };
+        const over = Math.max(0, wh[0] / 2 - TILE / 2), nudge = (wet(f.c + 1, f.r) ? -over : 0) + (wet(f.c - 1, f.r) ? over : 0);
+        const x = Math.round((f.c + 0.5) * TILE + nudge - camX), y = Math.round((f.r + 1) * TILE - 4 - camY);
         sprites.push({ row: f.r + 0.8, draw: () => drawSprite(name, Math.round(x - wh[0] / 2), Math.round(y - wh[1]), wh[0], wh[1]) });
       }
       pushGardenSprites(sprites, camX, camY);
@@ -38179,11 +38220,23 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
   // as well; the code already tilts and sizes it for the dive and the wing storm. It takes about the room the old one did.
   if(PX_MORE && MANIFEST.pd_flap_0){
     const OLD_D = [0, 0, 191, 161], sm = MANIFEST.pd_flap_0, K = Math.max(Math.sqrt(OLD_D[2] * OLD_D[3] / (sm[2] * sm[3])), 0.75 * OLD_D[3] / sm[3]);
-    const ds0 = drawSprite;
+    const ds0 = drawSprite; let mdFlap = 1, jawsOn = false, jawsAt = 0, jawsFrom = 0;
+    // (2 Dec, the owner: "het lijkt alsof ie later met z'n vleugels wappert", "De gifwolk begint niet mooi in z'n bek",
+    // "Die open bek animatie ziet er ook niet heel soepel uit") the wings beat as fast as the move asks (the wing
+    // storm), the jaws open frame by frame, hold, and close again, and the poison starts in the new mouth
+    const dmd0 = drawMireDragon;
+    drawMireDragon = function(cx, cy, scale, pose, st){
+      mdFlap = (st && st.flap) || 1; const r = dmd0.apply(this, arguments); mdFlap = 1;
+      if(drawnBody && !(st && st.ko != null)){ const s2 = scale * ((st && st.k) || 1), tilt = (st && st.tilt) || 0, mx = (30 - 117.5) * K * s2, my = (110 - 99.5) * K * s2;
+        mdragonMouth = [drawnBody[0] + mx * Math.cos(tilt) - my * Math.sin(tilt), drawnBody[1] + mx * Math.sin(tilt) + my * Math.cos(tilt)]; }
+      return r; };
     drawSprite = function(n, x, y, w, h){
       if(typeof n !== 'string' || !n.startsWith('mdragon_')) return ds0.apply(this, arguments);
-      const jaws = n[8] === 'm', f = jaws ? 5 + (Math.floor(performance.now() / 160) % 3) : Math.floor(performance.now() / 110) % 8;
-      const name = (jaws ? 'pd_jaws_' : 'pd_flap_') + f, m = MANIFEST[name], s = w / OLD_D[2], nw = m[2] * K * s, nh = m[3] * K * s;
+      const now = performance.now(), jaws = n[8] === 'm'; let name;
+      if(jaws){ if(!jawsOn){ jawsOn = true; jawsAt = now; } const k = Math.floor((now - jawsAt) / 75); name = 'pd_jaws_' + (k < 7 ? k : 6 + (Math.floor(now / 220) % 2)); jawsFrom = Math.min(7, k); }
+      else { if(jawsOn){ jawsOn = false; jawsAt = now; } const k = jawsFrom - Math.floor((now - jawsAt) / 60);
+        name = k > 0 && now - jawsAt < 600 ? 'pd_jaws_' + k : 'pd_flap_' + (Math.floor(now / (110 / mdFlap)) % 8); }
+      const m = MANIFEST[name], s = w / OLD_D[2], nw = m[2] * K * s, nh = m[3] * K * s;
       const sm0 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
       ds0.call(this, name, x + w / 2 - nw / 2, y + h / 2 - nh / 2, nw, nh); ctx.imageSmoothingEnabled = sm0; };
     // the Collection Book's picture of it
@@ -38209,6 +38262,17 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
       ctx.restore(); ctx.imageSmoothingEnabled = sm; };
     if(typeof BOOK_MON_ICON === 'object') BOOK_MON_ICON.frost_horror = 'pz_idle_0';
   }
+  // (2 Dec, the owner: "Soms als je loopt lijkt het alsof de objecten trillen") every placed picture on whole pixels
+  for(const sc of Object.values(SCENES)) for(const d of (sc && sc.decor) || []){ if(!d || typeof d.worldX !== 'number') continue;
+    const desc = Object.getOwnPropertyDescriptor(d, 'worldX'); if(desc && !desc.writable) continue; d.worldX = Math.round(d.worldX); d.worldY = Math.round(d.worldY); }
+  // (2 Dec, the owner: "De bosjes hier staan half in het water en ik kan er doorheen lopen. Ga dit na voor het hele
+  // spel") the bushes you pick (berries, hazel, snowberry, cactus...) are solid now, full or picked bare; you pick them
+  // from beside them as before. Only on open ground with open ground on at least three sides, so no way gets shut
+  for(const f of FORAGE_SPOTS){ const def = FORAGE[f.kind], sc = SCENES[f.scene]; if(!def || !def.bush || !sc || !sc.map[f.r]) continue;
+    const open = (c, r) => sc.map[r] && sc.map[r][c] != null && !BLOCKING.has(sc.map[r][c]) && !(sc.solid && sc.solid.has(c + ',' + r));
+    if(!open(f.c, f.r) || sc.map[f.r][f.c] === T.PATH) continue;
+    if([[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dc, dr]) => open(f.c + dc, f.r + dr)).length < 3) continue;
+    if(!sc.solid) sc.solid = new Set(); sc.solid.add(f.c + ',' + f.r); sc.fine = null; }
   // ---------- end pxrooms ----------
 
   // ==== playtest panel (tools/playtest_v171.js; test copies only, never the live game) ====
