@@ -38516,6 +38516,9 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
       }
     }
   }
+  // (27 Dec, the owner: "het stukje vlakbij de deur, daar is het pad niet symmetrisch") in front of the family home
+  // the path ran two tiles to the left of the door and one to the right; now one each side, as it runs on below
+  if(PX_HOUSES && SCENES.outdoor) for(let r = 7; r <= 9; r++) if(SCENES.outdoor.map[r] && SCENES.outdoor.map[r][2] === T.PATH){ SCENES.outdoor.map[r][2] = T.GRASS; SCENES.outdoor.fine = null; groundCache = null; }
   // (27 Dec, the owner: "de sneeuwpop lijkt nu wel echt heel groot") the snowman by Tomas' house a third smaller, on the same spot
   if(PX_HOUSES) for(const d of (SCENES.frostpeak && SCENES.frostpeak.decor) || []) if(d && d.sprite === 'fp_snowman_c' && d.worldX < 300 && d.worldY > 1950 && d.worldY < 2200 && !d.pxSmall){
     const w0 = d.w, h0 = d.h, f = 0.68, dr0 = d.draw; d.pxSmall = true;
