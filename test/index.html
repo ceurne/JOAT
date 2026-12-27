@@ -38458,7 +38458,25 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
     // poppetjes wel heel klein"), less where it would run into the house next door; each stands with the bottom of
     // its door on the path (it stood on its lowest corner before, so the path stopped short of a turned house's door);
     // the turned houses to the right of a square or a neighbour are mirrored, so their door faces the square
-    const MIRROR = new Set(['bw_rosie', 'bw_maud', 'bw_twins']);
+    const MIRROR = new Set(['bw_rosie', 'bw_maud', 'bw_twins', 'fp_empty_b', 'fp_inn']);
+    // (27 Dec, the owner's second check, panel answers_houses2) how much bigger than the old picture (a fifth, unless
+    // named here), which houses step back a row from the street (their door, the bit of wall you bump into and the way
+    // out of the house go back with them, and the street runs on up to the door), and a doorstep: each house stands
+    // a little back from its door's row so the street reaches the door instead of stopping a strip of grass short
+    const GROW = { bw_baron: 1.4, smith_house: 0.95, grandma_house: 1.0 };
+    const BACK = { bw_rosie: 1, fp_gunnar: 1, fp_sigrun: 1, fp_empty_a: 1, fp_inn: 1 };
+    const STEP = 12;
+    const backUp = (id, sc, to, c, r, n, d) => {
+      const street = sc.map[r + 1] && sc.map[r + 1][c];
+      const dk = c + ',' + r, door = sc.doors[dk]; delete sc.doors[dk]; sc.doors[c + ',' + (r - n)] = door;
+      // the house's own bit of wall: solid tiles under its picture, on its bottom rows
+      if(sc.solid){ const mine = [...sc.solid].filter(k => { const [cc, rr] = k.split(',').map(Number);
+          return rr >= r - 3 && rr <= r && (cc + 0.5) * TILE > d.worldX && (cc + 0.5) * TILE < d.worldX + d.w; });
+        mine.forEach(k => sc.solid.delete(k)); mine.forEach(k => { const [cc, rr] = k.split(',').map(Number); sc.solid.add(cc + ',' + (rr - n)); }); }
+      for(let rr = r - n; rr <= r; rr++) if(street != null && !BLOCKING.has(sc.map[rr][c])){ sc.map[rr][c] = street; if(sc.solid) sc.solid.delete(c + ',' + rr); }
+      // the way out of the house lands you on the street in front of the door, as before
+      for(const s2 of Object.values(SCENES)) for(const v of Object.values(s2.doors || {})) if(v && v.to === id && v.spawn && Math.abs(v.spawn.x - (c + 0.5) * TILE) < TILE * 1.5 && v.spawn.y > r * TILE && v.spawn.y < (r + 3) * TILE) v.spawn.y -= n * TILE;
+      d.row -= n; sc.fine = null; };
     for(const sc of Object.values(SCENES)){ const placed = [];
       for(const d of (sc && sc.decor) || []){
         if(!d || typeof d.sprite !== 'string' || !/^(bw_\d+|house_tinyswords_|fp_h_)/.test(d.sprite) || !MANIFEST[d.sprite]) continue;
@@ -38470,7 +38488,12 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
         // the old picture's own height and width on screen (without its empty edges)
         const r0 = MANIFEST[d.sprite], bx = spriteBox(d.sprite) || [0, 0, r0[2], r0[3]], oh = (bx[3] - bx[1]) * d.h / r0[3], ow = (bx[2] - bx[0]) * d.w / r0[2];
         const k0 = Math.min(oh * 0.98 / m[3], ow * 1.25 / m[2]), flip = MIRROR.has(to), doorX = flip ? m[2] - DOOR[key][0] : DOOR[key][0];
-        placed.push({ d, key, m, k0, k: k0 * 1.2, dx, foot, doorX, flip });
+        let ft = foot; const back = BACK[to] || 0;
+        if(back) backUp(Object.keys(SCENES).find(k => SCENES[k] === sc), sc, to, doors[0][0], doors[0][1], back, d), ft -= back * TILE;
+        // the doorstep: the door's own tile becomes street where it is open ground
+        const dc = doors[0][0], dr = doors[0][1] - back, under = sc.map[dr + 1] && sc.map[dr + 1][dc], step = under != null && !BLOCKING.has(sc.map[dr][dc]) && !BLOCKING.has(under);
+        if(step) sc.map[dr][dc] = under;
+        placed.push({ d, key, m, k0, k: k0 * (GROW[to] || 1.2), dx, foot: ft - (step ? STEP : 0), doorX, flip });
       }
       // a fifth bigger only as far as it fits: where two houses on about the same row would touch, the bigger shrinks
       const span = p => [p.dx - p.doorX * p.k, p.dx + (p.m[2] - p.doorX) * p.k];
@@ -38479,6 +38502,7 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
           const A = span(a), B = span(b); if(A[0] >= B[0] || A[1] + 4 <= B[0]) continue;
           const big = a.k / a.k0 >= b.k / b.k0 ? a : b; if(big.k > big.k0 * 1.001){ big.k = Math.max(big.k0, big.k * 0.97); moved = true; } }
         if(!moved) break; }
+      if(placed.length) groundCache = null;
       for(const p of placed){ const { d, key, m, k, dx, foot, doorX, flip } = p, w = Math.round(m[2] * k), h = Math.round(m[3] * k);
         d.worldX = Math.round(dx - doorX * k); d.worldY = Math.round(foot + 2 - DOOR[key][1] * k); d.w = w; d.h = h; d.pxHouse = key;
         const bell = key === 'fp_h_longhouse';
@@ -38492,6 +38516,10 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
       }
     }
   }
+  // (27 Dec, the owner: "de sneeuwpop lijkt nu wel echt heel groot") the snowman by Tomas' house a third smaller, on the same spot
+  if(PX_HOUSES) for(const d of (SCENES.frostpeak && SCENES.frostpeak.decor) || []) if(d && d.sprite === 'fp_snowman_c' && d.worldX < 300 && d.worldY > 1950 && d.worldY < 2200 && !d.pxSmall){
+    const w0 = d.w, h0 = d.h, f = 0.68, dr0 = d.draw; d.pxSmall = true;
+    d.draw = (sx, sy) => { ctx.save(); ctx.translate(sx + w0 / 2, sy + h0); ctx.scale(f, f); ctx.translate(-(sx + w0 / 2), -(sy + h0)); dr0(sx, sy); ctx.restore(); }; }
   // ---------- end pxrooms ----------
 
   // ==== playtest panel (tools/playtest_v171.js; test copies only, never the live game) ====
