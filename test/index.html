@@ -38551,7 +38551,12 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
       else if(d.sprite === 'bw_4'){ const top = d.worldY < 400;
         // (the owner: "nu staat ie nog niet helemaal in het midden van de toren") centred on its side wall
         const sw0 = SCENES.brightwood.decor.find(q => q && /^bw_(5|6)$/.test(q.sprite) && Math.abs(q.worldX + q.w / 2 - cx) < 60), mx = sw0 ? sw0.worldX + sw0.w / 2 : cx;
-        whole(d, top && MANIFEST.hpx_wall_tower_nodoor ? 'hpx_wall_tower_nodoor' : 'hpx_wall_tower', 1.4, mx, foot);
+        // (the owner's second drawing: the wall's battlements as high as the tower's top, the tower's foot a little below
+        // the wall's) each tower sits down so its top is level with the top of the wall stretch beside it
+        const tm = MANIFEST.hpx_wall_tower, th0 = Math.round(tm[3] * 1.4), wh = MANIFEST.hpx_wallh[3] * 2;
+        const st = SCENES.brightwood.decor.find(q => q && /^bw_(0|25)$/.test(q.sprite) && Math.abs(q.worldY + q.h - foot) < 60);
+        const ft = st ? st.worldY + st.h - wh + th0 : foot;
+        whole(d, top && MANIFEST.hpx_wall_tower_nodoor ? 'hpx_wall_tower_nodoor' : 'hpx_wall_tower', 1.4, mx, ft);
         // (27 Dec, the owner: "dit sluit totaal niet mooi aan op de toren", then "het is een ronde toren") the top towers
         // stand in front of the side walls, so the wall runs out from under the round tower; they have no door there
         // (the owner's drawing, "laat de muur tot aan het bovenstuk van de toren lopen en laat hem rondom aansluiten")
