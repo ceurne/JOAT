@@ -38807,7 +38807,15 @@ if(HK.kind === 'darts') game('g_darts', { who: 'Greta', sayX: 232, sayY: 150, pi
     // how big each is drawn (the player is about 50px tall): the lily and the worm a little smaller, the troll a head taller
     const PR_K = { pr_lily: 0.78, pr_worm: 0.78, pr_troll: 0.82 };
     Object.assign(ROAM_SPRITE, { snapjaw_lily: 'pr_lily', mud_worm: 'pr_worm', bog_troll: 'pr_troll' });
-    ROAM.fenmire = { n: 8 };
+    // (1 Jan, the owner: both, to "te vol? natuurlijk?") eleven of them, and the lilies stay where they grow: they turn
+    // to face you, snap while you are near, and lunge the last step when you come close
+    ROAM.fenmire = { n: 11 };
+    const rg0 = roamGo; roamGo = function(m, dx, dy, speed, dt){
+      if(m.id !== 'snapjaw_lily') return rg0.apply(this, arguments);
+      if(speed !== ROAM_CHASE){ m.moving = false; return false; }
+      const d = Math.hypot(dx, dy); m.moving = true;
+      m.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      return d < 44 ? roamStep(m, dx, dy, ROAM_CHASE, dt) : true; };
     // their frames are PixelLab's, not the 64px character sheets: the content's bottom middle on the feet
     const dca0 = drawCharAt; drawCharAt = function(name, px, py, scale){
       const m = /^(pr_[a-z]+)_/.exec(name); if(!m || !MANIFEST[name]) return dca0.apply(this, arguments);
